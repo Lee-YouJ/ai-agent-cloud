@@ -126,11 +126,18 @@ def classify_expense(invoice_data: dict) -> dict:
         for item in invoice_data.get("line_items", [])
     )
 
-    # TODO: 페르소나 패턴을 사용해서 prompt를 작성하세요
-    # 힌트: "기업 재무 지출 분류 전문가로서 행동하라" 로 시작하세요
-    # 힌트: 인보이스 정보 (vendor, total_amount, line_items)를 포함하세요
-    # 힌트: 카테고리 목록(EXPENSE_CATEGORIES)을 알려주세요
-    prompt = ""  # TODO: 여기를 채우세요
+    prompt = f"""기업 재무 지출 분류 전문가로서 행동하라.
+당신은 10년 이상 기업 지출을 분류해온 전문가입니다.
+아래 인보이스 정보를 보고 가장 적합한 지출 카테고리를 판단하세요.
+
+공급업체: {invoice_data.get("vendor", {}).get("name", "알 수 없음")}
+총 금액: {invoice_data.get("total_amount", 0):,}원
+품목 목록:
+{items_desc}
+
+분류 가능한 카테고리: {", ".join(EXPENSE_CATEGORIES)}
+
+위 품목들을 분석하여 가장 적합한 카테고리 하나를 선택하고, 신뢰도와 근거를 제시하세요."""
 
     return prompt_llm_for_json(schema, prompt)
 
@@ -161,11 +168,22 @@ def check_compliance(invoice_data: dict) -> dict:
         }
     }
 
-    # TODO: 페르소나 패턴 + Document-as-Implementation 으로 prompt를 작성하세요
-    # 힌트: "구매 규칙 준수 전문가로서 행동하라" 로 시작하세요
-    # 힌트: purchasing_rules를 <purchasing_rules> 태그 안에 넣으세요
-    # 힌트: 인보이스 정보를 함께 넣으세요
-    prompt = ""  # TODO: 여기를 채우세요
+    prompt = f"""구매 규칙 준수 전문가로서 행동하라.
+당신은 기업 구매 정책을 철저히 검토하는 내부 감사 전문가입니다.
+아래 구매 규칙을 기준으로 인보이스가 규정을 준수하는지 판단하세요.
+
+<purchasing_rules>
+{purchasing_rules}
+</purchasing_rules>
+
+검토할 인보이스:
+- 인보이스 번호: {invoice_data.get("invoice_number")}
+- 공급업체: {invoice_data.get("vendor", {}).get("name", "알 수 없음")}
+- 총 금액: {invoice_data.get("total_amount", 0):,}원
+- 품목 목록:
+{chr(10).join(f'  - {item.get("description", "")} ({item.get("total", 0):,}원)' for item in invoice_data.get("line_items", []))}
+
+위 구매 규칙에 따라 이 인보이스의 준수 여부를 판단하고, 위반 사항과 권고사항을 제시하세요."""
 
     return prompt_llm_for_json(schema, prompt)
 
